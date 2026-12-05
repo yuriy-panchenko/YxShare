@@ -69,3 +69,15 @@ The repository contains no dedicated unit-test project, CI configuration, usage 
 ## Scope
 
 YxShare demonstrates practical C++ utility development across data processing, serialization, stateful numerical logic, and asynchronous execution. Its strongest portfolio value is breadth: it shows work with the C++ standard library and several distinct problem types. The current repository does not establish production-level reliability, portable serialization, a standards-compliant CSV implementation, a robust thread-pool design, or a validated trading system.
+
+
+## Additional source review
+
+A closer review of the current implementation identifies a few further correctness and robustness concerns:
+
+- `Pattern::FromPrices()` ranks values by repeatedly selecting the maximum and replacing the selected value with zero. This assumes the input prices are positive. If remaining values are negative, a previously selected zero can be selected again, producing an invalid ranking. Equal values are also resolved by first occurrence rather than by an explicitly documented tie policy.
+- `SReversal::Apply()` relies on the caller having called `Init()` with a buffer large enough for the supplied series. The size relationship is enforced only by assertions, which are normally disabled in Release builds.
+- The CSV/TSV parser stores field views into its internal buffer. Those views are valid only while that buffer remains unchanged; callers should not retain them across another read or buffer-changing operation.
+- The serialization format writes native in-memory representations. In addition to portability and versioning concerns, deserialization currently trusts the stored vector length before resizing, so untrusted or corrupt input can request an excessive allocation.
+
+These observations reinforce that the components are useful prototypes and utilities, but need defensive input validation and tests before being used with untrusted files or production data.
